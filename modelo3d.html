@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recorrido 3D — Sauna Edén</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script>
+(function(){
+  const temaGuardado = localStorage.getItem('tema_eden') || 'claro';
+  document.documentElement.setAttribute('data-tema', temaGuardado);
+})();
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="marca">Sauna <span>Edén</span></div>
+  <div class="links">
+    <a href="index.html">Saunas</a>
+    <a href="reserva.html">Reservar</a>
+    <a href="modelo3d.html" class="activo">Recorrido 3D</a>
+    <button id="btn-tema" class="btn-tema">🌙 Modo noche</button>
+  </div>
+</nav>
+
+<section class="hero" style="padding-bottom:20px;">
+  <div class="eyebrow">Recorrido virtual</div>
+  <h1>Mirá el local<br>Antes de venir.</h1>
+  <p class="lead">Observa el local </p>
+</section>
+
+<section class="seccion" style="padding-top:10px;">
+
+  <div class="contenedor-3d" id="contenedor-3d">
+    <div class="aviso-carga" id="aviso-carga">Cargando modelo...</div>
+    <div class="controles-3d">
+      <button id="btn-reset">Reiniciar vista</button>
+      <button id="btn-wireframe">Wireframe</button>
+      <button id="btn-girar">Auto-girar</button>
+    </div>
+  </div>
+
+</section>
+
+<footer>
+  <div>Sauna Edén · Llallagua, Potosí, Bolivia</div>
+  <div>Abierto todos los días · 10:00 – 21:00</div>
+</footer>
+
+<script>
+const botonTema = document.getElementById('btn-tema');
+function actualizarTextoBoton(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  botonTema.textContent = actual === 'claro' ? '🌙 Modo noche' : '☀️ Modo día';
+}
+actualizarTextoBoton();
+botonTema.addEventListener('click', function(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  const nuevo = actual === 'claro' ? 'oscuro' : 'claro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  localStorage.setItem('tema_eden', nuevo);
+  actualizarTextoBoton();
+});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/inflate.min.js"></script>
+
+<script>
+const contenedor = document.getElementById('contenedor-3d');
+const avisoCarga = document.getElementById('aviso-carga');
+let escena, camara, renderizador, controles, modeloActual;
+let girando = false;
+let wireframeActivo = false;
+
+function iniciarEscena(){
+  escena = new THREE.Scene();
+  escena.background = new THREE.Color(0x3a3226);
+
+  camara = new THREE.PerspectiveCamera(50, contenedor.clientWidth/contenedor.clientHeight, 0.1, 1000);
+  camara.position.set(4, 3, 6);
+
+  renderizador = new THREE.WebGLRenderer({antialias:true});
+  renderizador.setSize(contenedor.clientWidth, contenedor.clientHeight);
+  renderizador.setPixelRatio(window.devicePixelRatio);
+  renderizador.outputEncoding = THREE.sRGBEncoding;
+  renderizador.toneMapping = THREE.ACESFilmicToneMapping;
+  renderizador.toneMappingExposure = 1.3;
+  contenedor.appendChild(renderizador.domElement);
+
+  // Iluminación cálida y más intensa para que el modelo se vea bien
+  const luzAmbiente = new THREE.AmbientLight(0xffffff, 1.6);
+  escena.add(luzAmbiente);
+
+  const luzHemisferio = new THREE.HemisphereLight(0xfff1d6, 0x4a3a28, 1.0);
+  escena.add(luzHemisferio);
+
+  const luzDireccional = new THREE.DirectionalLight(0xffffff, 1.4);
+  luzDireccional.position.set(5, 10, 5);
+  escena.add(luzDireccional);
+
+  const luzDireccional2 = new THREE.DirectionalLight(0xfff1d6, 0.8);
+  luzDireccional2.position.set(-5, 6, -5);
+  escena.add(luzDireccional2);
+
+  const luzCalida = new THREE.PointLight(0xe0813f, 1.0, 30);
+  luzCalida.position.set(0, 3, 3);
+  escena.add(luzCalida);
+
+  // Piso de referencia
+  const piso = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshPhongMaterial({color:0x1a130d})
+  );
+  piso.rotation.x = -Math.PI/2;
+  piso.position.y = -0.01;
+  escena.add(piso);
+
+  controles = new THREE.OrbitControls(camara, renderizador.domElement);
+  controles.enableDamping = true;
+  controles.dampingFactor = 0.08;
+
+  window.addEventListener('resize', alRedimensionar);
+  animar();
+}
+
+function alRedimensionar(){
+  camara.aspect = contenedor.clientWidth/contenedor.clientHeight;
+  camara.updateProjectionMatrix();
+  renderizador.setSize(contenedor.clientWidth, contenedor.clientHeight);
+}
+
+function animar(){
+  requestAnimationFrame(animar);
+  if(girando && modeloActual){
+    modeloActual.rotation.y += 0.005;
+  }
+  controles.update();
+  renderizador.render(escena, camara);
+}
+
+function centrarYEncuadrar(objeto){
+  const caja = new THREE.Box3().setFromObject(objeto);
+  const centro = caja.getCenter(new THREE.Vector3());
+  const tamano = caja.getSize(new THREE.Vector3());
+
+  // Centramos en X y Z, pero apoyamos sobre el piso en Y (no centramos verticalmente)
+  objeto.position.x -= centro.x;
+  objeto.position.z -= centro.z;
+  objeto.position.y -= caja.min.y;
+
+  const radio = Math.max(tamano.x, tamano.y, tamano.z);
+  camara.position.set(radio*1.2, radio*0.9, radio*1.5);
+  controles.target.set(0, tamano.y/2, 0);
+  controles.update();
+}
+
+function limpiarModeloAnterior(){
+  if(modeloActual){
+    escena.remove(modeloActual);
+    modeloActual = null;
+  }
+}
+
+function aplicarModelo(objeto){
+  limpiarModeloAnterior();
+  modeloActual = objeto;
+  escena.add(objeto);
+  centrarYEncuadrar(objeto);
+  avisoCarga.style.display = 'none';
+}
+
+// ====== NOMBRE DE TU ARCHIVO ======
+// Cambiá "sauna.glb" por el nombre real de tu archivo si es distinto.
+// El archivo debe estar en la MISMA carpeta que este HTML.
+const NOMBRE_ARCHIVO = 'sauna.glb';
+// ===================================
+
+function cargarModeloFijo(){
+  avisoCarga.style.display = 'block';
+  avisoCarga.innerHTML = 'Cargando modelo...';
+
+  const cargador = new THREE.GLTFLoader();
+  cargador.load(NOMBRE_ARCHIVO, function(resultado){
+    aplicarModelo(resultado.scene);
+  }, function(progreso){
+    // progreso de carga (opcional)
+  }, function(error){
+    avisoCarga.innerHTML = 'No se pudo cargar "' + NOMBRE_ARCHIVO + '".<br><span style="color:var(--brasa);font-size:0.8rem;">Revisá que el archivo esté en la misma carpeta y que el nombre coincida exactamente.</span>';
+    console.error(error);
+  });
+}
+
+cargarModeloFijo();
+
+document.getElementById('btn-reset').addEventListener('click', function(){
+  if(modeloActual) centrarYEncuadrar(modeloActual);
+});
+
+document.getElementById('btn-wireframe').addEventListener('click', function(){
+  if(!modeloActual) return;
+  wireframeActivo = !wireframeActivo;
+  modeloActual.traverse(function(hijo){
+    if(hijo.isMesh) hijo.material.wireframe = wireframeActivo;
+  });
+});
+
+document.getElementById('btn-girar').addEventListener('click', function(){
+  girando = !girando;
+});
+
+iniciarEscena();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sauna Edén — Llallagua</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script>
+(function(){
+  const temaGuardado = localStorage.getItem('tema_eden') || 'claro';
+  document.documentElement.setAttribute('data-tema', temaGuardado);
+})();
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="marca">Sauna <span>Edén</span></div>
+  <div class="links">
+    <a href="index.html" class="activo">Saunas</a>
+    <a href="reserva.html">Reservar</a>
+    <a href="modelo3d.html">Recorrido 3D</a>
+    <button id="btn-tema" class="btn-tema">🌙 Modo noche</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow">Llallagua · Potosí</div>
+  <h1>Somos,<br>La mejor opcion para ti.</h1>
+  <p class="lead">Tres ambientes pensados para distintos momentos: vapor intenso, calor seco y relajación con agua temperada. Elegí el tuyo y reservá tu turno.</p>
+</section>
+
+<section class="seccion">
+  <h2>Nuestros Saunas y Ducha</h2>
+  <div class="grid-saunas">
+
+    <div class="tarjeta-sauna">
+      <div class="temp"></div>
+      <h3>Sauna Individual</h3>
+      <p>Bienvenido a nuestro centro de saunas individuales. Ofrecemos espacios privados y confortables para que disfrutes de momentos de relajación, alivio del estrés y cuidado personal en un ambiente seguro y agradable.</p>
+      <div class="etiquetas">
+        <span class="etiqueta">Vapor húmedo</span>
+        <span class="etiqueta">2 personas</span>
+        <span class="etiqueta">Sauna y ducha</span>
+      </div>
+    </div>
+
+    <div class="tarjeta-sauna">
+      <div class="temp"></div>
+      <h3>Sauna Familiar</h3>
+      <p>Un espacio pensado para compartir en familia. Nuestras saunas familiares ofrecen comodidad, privacidad y un ambiente acogedor para que padres e hijos disfruten de una experiencia de descanso y relajación juntos.</p>
+      <div class="etiquetas">
+        <span class="etiqueta">Vapor húmedo</span>
+        <span class="etiqueta">8 personas</span>
+        <span class="etiqueta">Sauna y ducha</span>
+      </div>
+    </div>
+
+    <div class="tarjeta-sauna">
+      <div class="temp"></div>
+      <h3>Duchas</h3>
+      <p>Duchas cómodas y de calidad. Contamos con espacios higiénicos y confortables para que disfrutes de una experiencia agradable, ya sea antes o después de tus actividades diarias.</p>
+      <div class="etiquetas">
+        <span class="etiqueta">Agua temperada</span>
+        <span class="etiqueta">1 personas</span>
+        <span class="etiqueta">Ducha</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:40px;">
+    <a href="reserva.html" class="btn">Reservar ahora</a>
+    <a href="modelo3d.html" class="btn secundario" style="margin-left:14px;">Ver instalaciones en 3D</a>
+  </div>
+</section>
+
+<footer>
+  <div>Sauna Edén · Llallagua, Potosí, Bolivia</div>
+  <div>Abierto todos los días · 10:00 – 21:00</div>
+</footer>
+
+<script>
+const botonTema = document.getElementById('btn-tema');
+function actualizarTextoBoton(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  botonTema.textContent = actual === 'claro' ? '🌙 Modo noche' : '☀️ Modo día';
+}
+actualizarTextoBoton();
+botonTema.addEventListener('click', function(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  const nuevo = actual === 'claro' ? 'oscuro' : 'claro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  localStorage.setItem('tema_eden', nuevo);
+  actualizarTextoBoton();
+});
+</script>
+</body>
+</html>

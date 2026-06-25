@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reservar — Sauna Edén</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<script>
+(function(){
+  const temaGuardado = localStorage.getItem('tema_eden') || 'claro';
+  document.documentElement.setAttribute('data-tema', temaGuardado);
+})();
+</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="marca">Sauna <span>Edén</span></div>
+  <div class="links">
+    <a href="index.html">Saunas</a>
+    <a href="reserva.html" class="activo">Reservar</a>
+    <a href="modelo3d.html">Recorrido 3D</a>
+    <button id="btn-tema" class="btn-tema">🌙 Modo noche</button>
+  </div>
+</nav>
+
+<section class="hero" style="padding-bottom:20px;">
+  <div class="eyebrow">Reserva tu turno</div>
+  <h1>Elegí día,<br>horario y sauna.</h1>
+  <p class="lead">Completá el formulario y confirmamos tu turno. Te recomendamos llegar 10 minutos antes.</p>
+</section>
+
+<section class="seccion" style="padding-top:10px;">
+  <form class="form-reserva" id="form-reserva">
+
+    <div class="campo">
+      <label for="nombre">Nombre completo</label>
+      <input type="text" id="nombre" required placeholder="Ej: María Quispe">
+    </div>
+
+    <div class="fila-doble">
+      <div class="campo">
+        <label for="telefono">Teléfono</label>
+        <input type="tel" id="telefono" required placeholder="Ej: 71234567">
+      </div>
+      <div class="campo">
+        <label for="personas">N° de personas</label>
+        <input type="number" id="personas" min="1" max="8" value="1" required>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="sauna">Sauna</label>
+      <select id="sauna" required>
+        <option value="">Seleccionar...</option>
+        <option value="Sauna Individual">Sauna Individual</option>
+        <option value="Sauna Familiar">Sauna Familiar</option>
+        <option value="Duchas">Duchas</option>
+      </select>
+    </div>
+
+    <div class="fila-doble">
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" required>
+      </div>
+      <div class="campo">
+        <label for="hora">Hora</label>
+        <select id="hora" required>
+          <option value="">Seleccionar...</option>
+          <option>10:00</option>
+          <option>11:00</option>
+          <option>12:00</option>
+          <option>13:00</option>
+          <option>14:00</option>
+          <option>15:00</option>
+          <option>16:00</option>
+          <option>17:00</option>
+          <option>18:00</option>
+          <option>19:00</option>
+          <option>20:00</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="submit" class="btn" style="width:100%;margin-top:8px;">Confirmar reserva</button>
+
+    <div class="resumen-reserva" id="resumen" style="display:none;"></div>
+    <div class="mensaje-exito" id="mensaje-exito">
+      ✓ Reserva registrada. Te contactaremos al número indicado para confirmar.
+    </div>
+
+  </form>
+</section>
+
+<footer>
+  <div>Sauna Edén · Llallagua, Potosí, Bolivia</div>
+  <div>Abierto todos los días · 10:00 – 21:00</div>
+</footer>
+
+<script>
+const formulario = document.getElementById('form-reserva');
+const resumen = document.getElementById('resumen');
+const mensajeExito = document.getElementById('mensaje-exito');
+
+// Fecha mínima: hoy
+document.getElementById('fecha').min = new Date().toISOString().split('T')[0];
+
+formulario.addEventListener('submit', function(e){
+  e.preventDefault();
+
+  const nombre = document.getElementById('nombre').value;
+  const telefono = document.getElementById('telefono').value;
+  const personas = document.getElementById('personas').value;
+  const sauna = document.getElementById('sauna').value;
+  const fecha = document.getElementById('fecha').value;
+  const hora = document.getElementById('hora').value;
+
+  const fechaFormateada = new Date(fecha + 'T00:00:00').toLocaleDateString('es-BO', {
+    weekday:'long', day:'numeric', month:'long'
+  });
+
+  resumen.style.display = 'block';
+  resumen.innerHTML = `
+    <strong>${nombre}</strong> — ${personas} persona(s)<br>
+    ${sauna}<br>
+    ${fechaFormateada}, ${hora} hrs<br>
+    Contacto: ${telefono}
+  `;
+
+  mensajeExito.style.display = 'block';
+
+  // Guardamos la reserva en el navegador (localStorage) para referencia local.
+  // Nota: para reservas reales conectadas a una base de datos o WhatsApp,
+  // hay que integrar un backend o servicio externo.
+  try{
+    const reservas = JSON.parse(localStorage.getItem('reservas_eden') || '[]');
+    reservas.push({nombre, telefono, personas, sauna, fecha, hora});
+    localStorage.setItem('reservas_eden', JSON.stringify(reservas));
+  }catch(err){
+    console.warn('No se pudo guardar localmente:', err);
+  }
+});
+</script>
+<script>
+const botonTema = document.getElementById('btn-tema');
+function actualizarTextoBoton(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  botonTema.textContent = actual === 'claro' ? '🌙 Modo noche' : '☀️ Modo día';
+}
+actualizarTextoBoton();
+botonTema.addEventListener('click', function(){
+  const actual = document.documentElement.getAttribute('data-tema');
+  const nuevo = actual === 'claro' ? 'oscuro' : 'claro';
+  document.documentElement.setAttribute('data-tema', nuevo);
+  localStorage.setItem('tema_eden', nuevo);
+  actualizarTextoBoton();
+});
+</script>
+
+</body>
+</html>
